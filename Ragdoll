@@ -392,7 +392,7 @@ end)
 sys.InputConn = UserInputService.InputBegan:Connect(function(i, proc)
     if proc or not sys then return end
     
-    if i.KeyCode == Enum.KeyCode.R then
+    if i.KeyCode == Enum.KeyCode.T then
         sys.Active = not sys.Active
         if not sys.Active then sys.CleanUp() else
             print("Регдолл: АКТИВИРОВАН. Клавиши: E (Полет), P (Марионетка), L (Распятие)")
