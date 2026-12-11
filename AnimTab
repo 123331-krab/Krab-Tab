@@ -1,23 +1,24 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local StarterGui = game:GetService("StarterGui")
 
 _G.KrabHubScripts = _G.KrabHubScripts or {}
 
--- Если скрипт уже был запущен, корректно выгружаем старую копию перед новым запуском
+-- Выгружаем старую копию, если скрипт уже был запущен
 if type(_G.KrabHubScripts["AnimTab"]) == "function" then
     pcall(_G.KrabHubScripts["AnimTab"])
 end
 
 local player = Players.LocalPlayer
+local isActive = true
 local danceMode = false
+
 local currentTrack = nil
+local currentAnimObj = nil
 local moveConnection = nil
 local stateConnection = nil
 local inputConnection = nil
 local charConnection = nil
 
--- Стандартные ID анимаций Roblox для R6
 local R6_ANIMATIONS = {
     wave   = "rbxassetid://128777973",
     point  = "rbxassetid://128853357",
@@ -28,21 +29,19 @@ local R6_ANIMATIONS = {
     dance3 = "rbxassetid://182436935"
 }
 
-local function notify(title, text)
-    pcall(function()
-        StarterGui:SetCore("SendNotification", {
-            Title = title,
-            Text = text,
-            Duration = 2
-        })
-    end)
-end
-
 local function stopEmote()
     if currentTrack then
-        currentTrack:Stop(0.1)
-        currentTrack:Destroy()
+        pcall(function()
+            currentTrack:Stop(0)
+            currentTrack:Destroy()
+        end)
         currentTrack = nil
+    end
+    if currentAnimObj then
+        pcall(function()
+            currentAnimObj:Destroy()
+        end)
+        currentAnimObj = nil
     end
     if moveConnection then
         moveConnection:Disconnect()
@@ -55,21 +54,22 @@ local function stopEmote()
 end
 
 local function playEmote(animId)
+    if not isActive then return end
+
     local character = player.Character
     if not character then return end
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R6 then
-        notify("AnimTab", "Персонаж должен быть в режиме R6!")
         return
     end
 
     stopEmote()
 
-    local anim = Instance.new("Animation")
-    anim.AnimationId = animId
+    currentAnimObj = Instance.new("Animation")
+    currentAnimObj.AnimationId = animId
 
-    currentTrack = humanoid:LoadAnimation(anim)
+    currentTrack = humanoid:LoadAnimation(currentAnimObj)
     currentTrack.Priority = Enum.AnimationPriority.Action
     currentTrack:Play()
 
@@ -87,14 +87,12 @@ local function playEmote(animId)
 end
 
 inputConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
+    if not isActive or gameProcessed then return end
     if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 
     -- Переключение режима на клавишу Ж (;)
     if input.KeyCode == Enum.KeyCode.Semicolon then
         danceMode = not danceMode
-        local status = danceMode and "Танцы (1-3)" or "Эмоции (Wave, Point, Cheer, Laugh)"
-        notify("AnimTab: Режим", status)
         return
     end
 
@@ -123,9 +121,10 @@ charConnection = player.CharacterAdded:Connect(function()
     stopEmote()
 end)
 
--- Функция выгрузки при выключении кнопки в Krab-Tab
 local function unloadScript()
+    isActive = false
     stopEmote()
+
     if inputConnection then
         inputConnection:Disconnect()
         inputConnection = nil
@@ -134,9 +133,9 @@ local function unloadScript()
         charConnection:Disconnect()
         charConnection = nil
     end
+
     _G.KrabHubScripts["AnimTab"] = nil
-    notify("AnimTab", "Скрипт выключен")
 end
 
 _G.KrabHubScripts["AnimTab"] = unloadScript
-notify("AnimTab", "Включено! Режим: Эмоции")
+ -- 67676767676767--
